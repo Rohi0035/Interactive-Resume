@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<!-- Save this file as index.html (not .tsx). Open directly in a browser. -->
+<html lang="en" data-theme>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interactive Resume – Rohith Reddy Tripuravaram</title>
+  <style>
+    /* =====================================
+       THEME VARIABLES & TRANSITIONS
+       ===================================== */
+    :root {
+      --bg: #ffffff;
+      --text: #1a1a1a;
+      --muted: #5c5c5c;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --card: #f6f7fb;
+      --border: #e5e7eb;
+      --badge: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+    }
+    .theme-dark {
+      --bg: #0b0f14;
+      --text: #e6edf3;
+      --muted: #a1acb8;
+      --accent: #60a5fa;
+      --accent-2: #34d399;
+      --card: #0f1720;
+      --border: #1f2a37;
+      --badge: #fbbf24;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font: 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: var(--bg);
+      transition: background .3s ease, color .3s ease;
+      scroll-padding-top: 80px; /* for fixed header spacing */
+    }
+    a { color: var(--accent); text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    section { padding: 64px 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* =====================================
+       HEADER & NAV (JS sticky, active highlight)
+       ===================================== */
+    header {
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      position: relative; /* becomes fixed via .is-sticky */
+      transition: box-shadow .2s ease, border-color .3s ease, background .3s ease;
+      z-index: 999;
+    }
+    .is-sticky {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      box-shadow: var(--shadow);
+      border-bottom-color: transparent;
+      backdrop-filter: saturate(180%) blur(8px);
+    }
+    .nav-wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+    .brand h1 { font-size: 1.25rem; margin: 0; }
+    .brand small { color: var(--muted); display: block; margin-top: 2px; }
+    nav ul { list-style: none; display: flex; gap: 14px; margin: 0; padding: 0; flex-wrap: wrap; }
+    nav a { padding: 8px 10px; border-radius: 8px; }
+    nav a.active { background: var(--card); color: var(--text); outline: 2px solid var(--accent); }
+
+    .theme-btn { border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+
+    /* =====================================
+       SECTIONS & UTILITIES
+       ===================================== */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+    .grid { display: grid; gap: 20px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .tag { display:inline-block; padding:2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+
+    /* =====================================
+       SUMMARY / ABOUT
+       ===================================== */
+    .greeting { font-weight: 700; color: var(--accent-2); }
+    .about p strong { font-weight: 800; }
+    .about p em { font-style: italic; }
+    .about p mark { background: linear-gradient(90deg, rgba(250,204,21,.3), rgba(16,185,129,.3)); padding: 0 .25em; border-radius: .25em; }
+    .hover-fade { position: relative; transition: opacity .2s ease; }
+    .hover-fade:hover { opacity: .7; }
+    abbr[title] { text-decoration: underline dotted; cursor: help; }
+
+    /* =====================================
+       WORK EXPERIENCE
+       ===================================== */
+    .work-item { border-left: 4px solid var(--accent); padding-left: 16px; margin: 18px 0; opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+    .work-item.visible { opacity: 1; transform: translateY(0); }
+    .work-meta { color: var(--muted); font-size: .95rem; }
+
+    /* Custom JS tooltip */
+    .tooltip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); padding: 6px 8px; border-radius: 8px; font-size: .85rem; transform: translate(-50%, -120%); white-space: nowrap; z-index: 1000; }
+
+    details { background: transparent; margin-top: 8px; }
+
+    /* =====================================
+       EDUCATION (table + sort button)
+       ===================================== */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid var(--border); padding: 12px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .logo { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; transition: transform .2s ease; }
+    .logo:hover { transform: scale(1.08); }
+    .btn { display:inline-block; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+
+    /* =====================================
+       SKILLS (progress/meter + animation)
+       ===================================== */
+    fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    legend { padding: 0 8px; color: var(--muted); }
+    .skill { display:flex; align-items:center; gap: 12px; margin: 10px 0; }
+    progress, meter { width: 100%; height: 18px; }
+    /* Fill animation */
+    @keyframes fill {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+    /* style progress */
+    progress::-webkit-progress-bar { background: var(--border); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; animation: fill 1.2s ease both; }
+    meter::-webkit-meter-bar { background: var(--border); border-radius: 999px; }
+    meter::-webkit-meter-optimum-value { background: var(--accent-2); border-radius: 999px; animation: fill 1.2s ease both; }
+    .skill-groups { display:flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    /* =====================================
+       PROJECTS (flip cards + filter)
+       ===================================== */
+    .filters { display:flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .card3d { perspective: 1000px; }
+    .flip { position: relative; transform-style: preserve-3d; transition: transform .5s ease; }
+    .flip:hover { transform: rotateY(180deg); }
+    .front, .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 16px; overflow: hidden; }
+    .front { background: var(--card); border: 1px solid var(--border); display: grid; place-items: center; }
+    .back { transform: rotateY(180deg); background: var(--bg); border: 1px dashed var(--border); padding: 16px; }
+
+    dl { margin: 0; }
+    dt { font-weight: 700; }
+    dd { margin: 0 0 8px 0; color: var(--muted); }
+
+    /* =====================================
+       CERTIFICATIONS (badge + pulse)
+       ===================================== */
+    .badge {
+      display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background: var(--badge);
+      color: #111; font-weight: 800; position: relative;
+    }
+    .badge::after {
+      content: ""; position:absolute; inset:-6px; border-radius:999px; border:3px solid rgba(245, 158, 11, .6);
+      animation: pulse 1.6s ease infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: .9; }
+      70% { transform: scale(1.1); opacity: 0; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+
+    /* =====================================
+       INTERESTS (gallery + modal)
+       ===================================== */
+    .gallery { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:16px; }
+    @media (max-width: 900px) { .gallery { grid-template-columns: 1fr; } }
+    figure { margin:0; overflow:hidden; border-radius:16px; border:1px solid var(--border); }
+    figure img { transition: transform .3s ease; }
+    figure:hover img { transform: scale(1.06) rotate(.5deg); }
+    figcaption { padding: 10px; color: var(--muted); font-size:.95rem; }
+
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index: 1000; }
+    .modal.open { display:flex; }
+    .modal-card { max-width: 700px; width: 92%; background: var(--bg); color: var(--text); border-radius: 16px; border:1px solid var(--border); box-shadow: var(--shadow); padding: 18px; }
+
+    /* =====================================
+       FOOTER + BACK TO TOP
+       ===================================== */
+    footer { padding: 40px 20px; text-align:center; color: var(--muted); border-top:1px solid var(--border); }
+    .back-to-top { position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center; border:1px solid var(--border); background: var(--card); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .back-to-top.visible { opacity: 1; pointer-events: auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <!-- ===================================== HEADER ===================================== -->
+  <header id="site-header">
+    <div class="nav-wrap container">
+      <div class="brand">
+        <h1>Rohith Reddy Tripuravaram</h1>
+        <small>Master’s Student in Computer Science (Graduating 2026)</small>
+      </div>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="#about">About</a></li>
+          <li><a href="#work">Experience</a></li>
+          <li><a href="#education">Education</a></li>
+          <li><a href="#skills">Skills</a></li>
+          <li><a href="#projects">Projects</a></li>
+          <li><a href="#certs">Certifications</a></li>
+          <li><a href="#interests">Interests</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+      <button class="theme-btn" id="themeToggle" aria-pressed="false">Toggle Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================================== ABOUT / SUMMARY ===================================== -->
+    <section id="about" class="container about">
+      <div class="card">
+        <p class="greeting" id="greeting" aria-live="polite">Hello!</p>
+        <p>
+          I am a <strong class="hover-fade">motivated</strong> <em>computer science graduate student</em> at Long Island University, specializing in <mark>machine learning, data science, and software engineering</mark>. I have worked on both academic research and industry projects, combining innovation with practical solutions.
+        </p>
+        <p>
+          My passion lies in building impactful, user-focused technologies that blend <abbr title="Machine Learning">ML</abbr>, <abbr title="Artificial Intelligence">AI</abbr>, and systems analysis to create scalable, real-world applications.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================================== WORK EXPERIENCE ===================================== -->
+    <section id="work" class="container">
+      <h2>Work Experience</h2>
+      <article class="work-item card">
+        <h3>Graduate Assistant – Long Island University</h3>
+        <div class="work-meta">2024 – Present • Brooklyn, NY</div>
+        <ol>
+          <li data-tip="Assisted faculty in research projects">Supported faculty in data integration and business intelligence tasks.</li>
+          <li data-tip="Guided students with coursework">Helped students with Python, algorithms, and system analysis coursework.</li>
+          <li data-tip="Developed tools for workflow optimization">Built internal tools to streamline research workflows.</li>
+        </ol>
+        <details>
+          <summary>More details</summary>
+          <p>Collaborated with professors on course materials and lab sessions.</p>
+        </details>
+      </article>
+
+      <article class="work-item card">
+        <h3>Software Engineer – Wave9IT Solutions</h3>
+        <div class="work-meta">2022 – 2024 • Remote</div>
+        <ol>
+          <li data-tip="Developed full-stack web applications">Built and maintained web applications with modern full-stack technologies.</li>
+          <li data-tip="Optimized database systems">Designed and optimized database systems for client applications.</li>
+          <li data-tip="Prepared technical documentation">Contributed system analysis documents and prototypes for enterprise clients.</li>
+        </ol>
+        <details>
+          <summary>More details</summary>
+          <p>Worked with cross-functional teams to ship production features.</p>
+        </details>
+      </article>
+    </section>
+
+    <!-- ===================================== EDUCATION ===================================== -->
+    <section id="education" class="container">
+      <h2>Education</h2>
+      <div class="card">
+        <button class="btn" id="sortGpaBtn" type="button">Sort by GPA</button>
+        <div style="overflow-x:auto; margin-top:12px;">
+          <table aria-describedby="education-table">
+            <thead>
+              <tr>
+                <th>Logo</th>
+                <th>Degree</th>
+                <th>Institution</th>
+                <th>Graduation</th>
+                <th>GPA</th>
+                <th>Achievements</th>
+              </tr>
+            </thead>
+            <tbody id="eduBody">
+              <tr>
+                <td><img class="logo" src="https://scontent-lga3-1.xx.fbcdn.net/v/t39.30808-6/305777196_478909217578657_1812449472437839548_n.jpg?_nc_cat=108&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=ZyJe3bwLVOoQ7kNvwHMtzLs&_nc_oc=Adn8TbWGLNYMCcMmp3LWvW4UegK2DMai67zUX8k8yguL5iLEkaEHyQPbJoifc1EZvuZifnrxYOyyzlkUbq2vTEPz&_nc_zt=23&_nc_ht=scontent-lga3-1.xx&_nc_gid=FreVQTZMPWuHYnUs-ANPTQ&oh=00_AfZ9iyovEqvi_sGNt2fCdk3n4pLciop86aB4nJY-RRN_qw&oe=68D65A4C" alt="Long Island University logo" /></td>
+                <td>M.S. Computer Science</td>
+                <td>Long Island University</td>
+                <td>May 2026</td>
+                <td data-gpa>3.8</td>
+                <td>Graduate Assistantship, Research in AI</td>
+              </tr>
+              <tr>
+                <td><img class="logo" src="https://upload.wikimedia.org/wikipedia/en/thumb/c/c5/Vellore_Institute_of_Technology_seal_2017.svg/1920px-Vellore_Institute_of_Technology_seal_2017.svg.png" alt="VIT University logo" /></td>
+                <td>B.Tech Computer Science</td>
+                <td>VIT University</td>
+                <td>May 2022</td>
+                <td data-gpa>3.7</td>
+                <td>Capstone Project Award</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== SKILLS ===================================== -->
+    <section id="skills" class="container">
+      <h2>Skills</h2>
+      <div class="card">
+        <div class="skill-groups">
+          <button class="btn" data-skillview="beginner">Beginner</button>
+          <button class="btn" data-skillview="intermediate">Intermediate</button>
+          <button class="btn" data-skillview="advanced">Advanced</button>
+        </div>
+
+        <fieldset data-group="beginner">
+          <legend>Beginner</legend>
+          <div class="skill"><span>GraphQL</span> <progress max="100" value="40"></progress></div>
+          <div class="skill"><span>Docker</span> <progress max="100" value="35"></progress></div>
+        </fieldset>
+
+        <fieldset data-group="intermediate">
+          <legend>Intermediate</legend>
+          <div class="skill"><span>JavaScript</span> <progress max="100" value="70"></progress></div>
+          <div class="skill"><span>CSS</span> <progress max="100" value="65"></progress></div>
+          <div class="skill"><span>React</span> <meter min="0" max="100" value="60"></meter></div>
+          <div class="skill"><span>SQL</span> <meter min="0" max="100" value="65"></meter></div>
+        </fieldset>
+
+        <fieldset data-group="advanced">
+          <legend>Advanced</legend>
+          <div class="skill"><span>HTML</span> <progress max="100" value="90"></progress></div>
+          <div class="skill"><span>Python</span> <meter min="0" max="100" value="85"></meter></div>
+          <div class="skill"><span>Machine Learning</span> <progress max="100" value="80"></progress></div>
+        </fieldset>
+      </div>
+    </section>
+<html lang="en" data-theme>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interactive Resume – Rohith Reddy Tripuravaram</title>
+  <style>
+    /* Keep all previous styles ... */
+    /* (unchanged for brevity) */
+    
+    /* =====================================
+       PROJECTS (flip cards + filter)
+       ===================================== */
+    .filters { display:flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .grid.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card3d { perspective: 1000px; }
+    .flip { position: relative; transform-style: preserve-3d; transition: transform .5s ease; width: 100%; height: 280px; }
+    .flip:hover { transform: rotateY(180deg); }
+    .front, .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 12px; overflow: hidden; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
+    .front { background: var(--card); border: 1px solid var(--border); padding: 6px; text-align:center; }
+    .back { transform: rotateY(180deg); background: var(--bg); border: 1px dashed var(--border); padding: 12px; flex-direction: column; justify-content:flex-start; align-items:flex-start; overflow:auto; }
+
+    /* Ensure consistent image sizing */
+    .front img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; display:block; margin:0 auto; }
+    .front span.caption { display:block; font-weight:bold; margin-top:6px; font-size:0.95rem; text-align:center; width:100%; }
+  </style>
+</head>
+<body>
+  <!-- header remains unchanged -->
+
+  <main>
+    <!-- other sections unchanged -->
+
+    <!-- ===================================== PROJECTS ===================================== -->
+    <section id="projects" class="container">
+      <h2>Projects</h2>
+      <div class="card">
+        <div class="filters" aria-label="Project filters">
+          <button class="btn" data-tech="all">All</button>
+          <button class="btn" data-tech="javascript">JavaScript</button>
+          <button class="btn" data-tech="react">React</button>
+          <button class="btn" data-tech="node">Node</button>
+        </div>
+
+        <div class="grid grid-3" id="projectGrid">
+          <!-- Project 1: Alzheimer’s Disease Detection -->
+          <div class="card3d" data-tech="javascript">
+            <div class="flip" tabindex="0">
+              <div class="front">
+                <img src="https://media.licdn.com/dms/image/v2/D4E12AQGKs5f9-w0bjg/article-cover_image-shrink_720_1280/article-cover_image-shrink_720_1280/0/1736699868914?e=2147483647&v=beta&t=J1OmQptwAxmHxgdwtPAbMQJ1xFKWUoOzNEuUg5gX3M4" alt="Alzheimer’s Disease Detection brain scan preview" />
+                <span class="caption">Alzheimer’s Disease Detection</span>
+              </div>
+              <div class="back">
+                <h3>Alzheimer’s Disease Detection</h3>
+                <dl>
+                  <dt>Description</dt>
+                  <dd>Applied XGBoost, SHAP, and enrichment analysis on GSE63060 dataset to build an explainable ML pipeline for early Alzheimer’s detection.</dd>
+                  <dt>Technologies</dt>
+                  <dd>Python, Scikit-learn, XGBoost, SHAP</dd>
+                </dl>
+                <p><a href="#" target="_blank" rel="noopener">Live Demo</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Project 2: TailorTrips Travel Planner -->
+          <div class="card3d" data-tech="react">
+            <div class="flip" tabindex="0">
+              <div class="front">
+                <img src="https://cdn.shortpixel.ai/spai/q_lossless+w_2604+to_webp+ret_img/noblestudios.com/wp-content/uploads/ai-travel-planner-1-2048x1365.webp" alt="TailorTrips AI Travel Planner preview" />
+                <span class="caption">TailorTrips – AI-Enhanced Travel Planner</span>
+              </div>
+              <div class="back">
+                <h3>TailorTrips – AI-Enhanced Travel Planner</h3>
+                <dl>
+                  <dt>Description</dt>
+                  <dd>Interactive itinerary builder with drag-and-drop scheduling and NLP for parsing preferences. Optimizes itineraries with ML.</dd>
+                  <dt>Technologies</dt>
+                  <dd>React, Node.js, Google Places API, Skyscanner API</dd>
+                </dl>
+                <p><a href="#" target="_blank" rel="noopener">Live Demo</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Project 3: Restaurant Management System -->
+          <div class="card3d" data-tech="node">
+            <div class="flip" tabindex="0">
+              <div class="front">
+                <img src="https://www.bdtask.com/sp/bhojon/image/bhojon-all-in-one-restaurant-management-software.webp" alt="Restaurant Management System preview" />
+                <span class="caption">Restaurant Management System</span>
+              </div>
+              <div class="back">
+                <h3>Restaurant Management System</h3>
+                <dl>
+                  <dt>Description</dt>
+                  <dd>Full-stack system for order management, billing, and inventory tracking. Includes ERDs, DFDs, and UML diagrams for systems analysis.</dd>
+                  <dt>Technologies</dt>
+                  <dd>MySQL, Node.js, Express, React</dd>
+                </dl>
+                <p><a href="#" target="_blank" rel="noopener">Live Demo</a></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- rest of sections unchanged -->
+  </main>
+
+  <!-- footer and script unchanged -->
+</body>
+</html>
+    <!-- ===================================== CERTIFICATIONS / ACHIEVEMENTS ===================================== -->
+    <section id="certs" class="container">
+      <h2>Certifications & Achievements</h2>
+      <div class="card">
+        <p class="badge" aria-label="Highlighted certification">AWS Certified Cloud Practitioner <span class="tag">2024</span></p>
+        <dl style="margin-top:12px;">
+          <dt>Google UX Design Certificate</dt>
+          <dd>Completed 7-course professional program.</dd>
+          <dt>Capstone Award</dt>
+          <dd>Recognized for excellence in final-year project at VIT University.</dd>
+        </dl>
+      </div>
+    </section>
+
+  <!-- ===================================== INTERESTS / HOBBIES ===================================== -->
+<section id="interests" class="container">
+  <h2>Interests & Hobbies</h2>
+  <div class="card">
+    <div class="gallery">
+      <figure data-modal-title="Trail Hiking" data-modal-text="Exploring trails and improving endurance on weekends.">
+        <img src="https://media.self.com/photos/6470bfe9ba253cb4b6e01343/4:3/w_2240,c_limit/hiking.jpeg" alt="Hiking trail" />
+        <figcaption>Trail Hiking</figcaption>
+      </figure>
+      <figure data-modal-title="Photography" data-modal-text="Capturing cityscapes and long-exposure night scenes.">
+        <img src="https://picsum.photos/seed/photo/600/360" alt="City skyline" />
+        <figcaption>Photography</figcaption>
+      </figure>
+      <figure data-modal-title="Cooking" data-modal-text="Experimenting with international cuisines and plating.">
+        <img src="https://assets.epicurious.com/photos/57169f68cdfa3dbe4601dd89/16:9/w_2240,c_limit/EP_04182015_GroceryBag_Menu_Hero_6x4.jpg" alt="Cooking at home" />
+        <figcaption>Cooking</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Force all gallery images to same height */
+  .gallery img {
+    width: 100%;
+    height: 240px;      /* pick a fixed height that looks good */
+    object-fit: cover;  /* crop to fill without distortion */
+    border-radius: 12px;
+  }
+</style>
+
+    <!-- ===================================== FOOTER ===================================== -->
+    <section id="contact" class="container">
+      <div class="card">
+        <h2>Let’s Connect!</h2>
+        <p>Email: <a href="mailto:t.rohithreddy45@gmail.com">t.rohithreddy45@gmail.com</a> • LinkedIn: <a href="https://www.linkedin.com/in/rohith-reddy-97087b221/">linkedin.com/in/rohithreddy</a> • GitHub: <a href="https://github.com/Rohi0035">github.com/rohithreddy</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© <span id="year"></span> Rohith Reddy Tripuravaram. Built with semantic HTML, modern CSS, and JavaScript.</p>
+  </footer>
+
+  <!-- Back to Top Button -->
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l-8 8h5v8h6v-8h5z" fill="currentColor"/></svg>
+    <span class="sr-only">Back to top</span>
+  </button>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h3 id="modalTitle">Title</h3>
+      <p id="modalText">Details...</p>
+      <p style="text-align:right; margin-top: 12px;">
+        <button class="btn" id="closeModal">Close</button>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================
+       UTILITIES
+       ===================================================== */
+    const $ = (sel, ctx=document) => ctx.querySelector(sel);
+    const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+
+    /* =====================================================
+       1) NAV: Sticky, Active highlight, Smooth scroll
+       ===================================================== */
+    const header = $('#site-header');
+    const navLinks = $$('header nav a');
+
+    // Sticky via JS (adds .is-sticky when scrolled)
+    const STICKY_OFFSET = 20;
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > STICKY_OFFSET) header.classList.add('is-sticky');
+      else header.classList.remove('is-sticky');
+    });
+
+    // Smooth scroll via JS
+    navLinks.forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const id = link.getAttribute('href');
+        const target = document.querySelector(id);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Active section highlighting via IntersectionObserver
+    const sections = ['#about','#work','#education','#skills','#projects','#certs','#interests','#contact'].map(s => document.querySelector(s));
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const link = $('header nav a[href="#' + entry.target.id + '"]');
+        if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
+          navLinks.forEach(a => a.classList.remove('active'));
+          link?.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -60% 0px', threshold: [0.5] });
+    sections.forEach(s => s && observer.observe(s));
+
+    /* =====================================================
+       2) ABOUT: Dynamic greeting (random of three)
+       ===================================================== */
+    const greetings = [
+      'Hello! 👋',
+      'Welcome! 🙌',
+      'Hi there! 😊'
+    ];
+    $('#greeting').textContent = greetings[Math.floor(Math.random()*greetings.length)];
+
+    /* =====================================================
+       3) WORK: JS tooltips + slide-in on scroll
+       ===================================================== */
+    let tooltipEl;
+    const showTip = (e, text) => {
+      if (!tooltipEl) {
+        tooltipEl = document.createElement('div');
+        tooltipEl.className = 'tooltip';
+        document.body.appendChild(tooltipEl);
+      }
+      tooltipEl.textContent = text;
+      const { clientX:x, clientY:y } = e;
+      tooltipEl.style.left = x + 'px';
+      tooltipEl.style.top = y + 'px';
+      tooltipEl.style.display = 'block';
+    };
+    const hideTip = () => tooltipEl && (tooltipEl.style.display = 'none');
+
+    $$('#work ol li').forEach(li => {
+      li.addEventListener('mousemove', e => showTip(e, li.dataset.tip));
+      li.addEventListener('mouseleave', hideTip);
+    });
+
+    const workItems = $$('.work-item');
+    const workObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: .2 });
+    workItems.forEach(w => workObserver.observe(w));
+
+    /* =====================================================
+       4) EDUCATION: Sort by GPA
+       ===================================================== */
+    $('#sortGpaBtn').addEventListener('click', () => {
+      const tbody = $('#eduBody');
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.sort((a,b) => parseFloat(b.querySelector('[data-gpa]').textContent) - parseFloat(a.querySelector('[data-gpa]').textContent));
+      rows.forEach(r => tbody.appendChild(r));
+    });
+
+    /* =====================================================
+       5) SKILLS: Toggle groups
+       ===================================================== */
+    const groups = $$('fieldset[data-group]');
+    const showGroup = view => {
+      groups.forEach(g => g.style.display = (g.dataset.group === view ? 'block' : 'none'));
+    };
+    // default
+    showGroup('intermediate');
+    $$('[data-skillview]').forEach(btn => btn.addEventListener('click', () => showGroup(btn.dataset.skillview)));
+
+    /* =====================================================
+       6) PROJECTS: Filter by technology
+       ===================================================== */
+    const projectCards = $$('#projectGrid .card3d');
+    const applyFilter = tech => {
+      projectCards.forEach(card => {
+        card.style.display = (tech === 'all' || card.dataset.tech === tech) ? 'block' : 'none';
+      });
+    };
+    $$('.filters [data-tech]').forEach(btn => btn.addEventListener('click', () => applyFilter(btn.dataset.tech)));
+
+    /* =====================================================
+       8) INTERESTS: Modal popup on click
+       ===================================================== */
+    const modal = $('#modal');
+    const modalTitle = $('#modalTitle');
+    const modalText = $('#modalText');
+    const closeModalBtn = $('#closeModal');
+
+    $$('#interests figure').forEach(fig => {
+      fig.addEventListener('click', () => {
+        modalTitle.textContent = fig.dataset.modalTitle;
+        modalText.textContent = fig.dataset.modalText;
+        modal.classList.add('open');
+      });
+    });
+    const closeModal = () => modal.classList.remove('open');
+    closeModalBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    /* =====================================================
+       9) Footer: Back to top button (fade in + smooth)
+       ===================================================== */
+    const backToTop = $('#backToTop');
+    window.addEventListener('scroll', () => {
+      backToTop.classList.toggle('visible', window.scrollY > 350);
+    });
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    // Year
+    $('#year').textContent = new Date().getFullYear();
+
+    /* =====================================================
+       10) THEME SWITCHER (light/dark, localStorage)
+       ===================================================== */
+    const themeToggle = $('#themeToggle');
+    const applyTheme = (theme) => {
+      document.documentElement.classList.toggle('theme-dark', theme === 'dark');
+      themeToggle.setAttribute('aria-pressed', theme === 'dark');
+      localStorage.setItem('resumeTheme', theme);
+    };
+    const saved = localStorage.getItem('resumeTheme');
+    applyTheme(saved || 'light');
+
+    themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.classList.contains('theme-dark') ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    /* =====================================================
+       SELF-TESTS (console-only; does not affect UI)
+       ===================================================== */
+    (function runSelfTests(){
+      const results = [];
+      const test = (name, fn) => {
+        try { fn(); console.log('✅', name); results.push([name, true]); }
+        catch (e) { console.error('❌', name, e); results.push([name, false, e.message]); }
+      };
+
+      // Test 1: Required sections exist
+      test('Sections present', () => {
+        ['about','work','education','skills','projects','certs','interests','contact'].forEach(id => {
+          if(!document.getElementById(id)) throw new Error(`#${id} missing`);
+        });
+      });
+
+      // Test 2: Theme toggle toggles class and persists
+      test('Theme toggle switches class', () => {
+        const before = document.documentElement.classList.contains('theme-dark');
+        document.getElementById('themeToggle').click();
+        const after = document.documentElement.classList.contains('theme-dark');
+        if (before === after) throw new Error('theme-dark class did not change');
+        // revert
+        document.getElementById('themeToggle').click();
+      });
+
+      // Test 3: GPA sort results in descending order
+      test('GPA sort descending', () => {
+        const btn = document.getElementById('sortGpaBtn');
+        btn.click();
+        const gpas = Array.from(document.querySelectorAll('#eduBody [data-gpa]')).map(td => parseFloat(td.textContent));
+        const sorted = [...gpas].sort((a,b)=>b-a);
+        if (gpas.join(',') !== sorted.join(',')) throw new Error(`Expected ${sorted} got ${gpas}`);
+      });
+
+      // Test 4: Project filter shows only React when selected
+      test('Project filter (React)', () => {
+        const btn = document.querySelector('.filters [data-tech="react"]');
+        btn.click();
+        const cards = Array.from(document.querySelectorAll('#projectGrid .card3d'));
+        const ok = cards.every(card => card.style.display === 'none' || card.dataset.tech === 'react');
+        if (!ok) throw new Error('Non-react cards visible');
+        // reset
+        document.querySelector('.filters [data-tech="all"]').click();
+      });
+
+      console.log('Self-tests complete:', results);
+    })();
+  </script>
+</body>
+</html>
